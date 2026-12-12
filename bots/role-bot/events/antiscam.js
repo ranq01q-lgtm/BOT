@@ -1,25 +1,44 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
+const sharp = require('sharp');
 const { Events, PermissionFlagsBits } = require('discord.js');
 const config = require('../antiscam-config');
 
-const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
+// ลายนิ้วมือภาพ: จับรูปเดิมได้แม้ถูกย่อขนาดหรือบีบอัดใหม่
+async function fingerprint(input) {
+  const px = await sharp(input).flatten().toColourspace('b-w')
+    .resize(9, 8, { fit: 'fill' }).raw().toBuffer();
+  const bits = [];
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) bits.push(px[y * 9 + x] > px[y * 9 + x + 1]);
+  }
+  return bits;
+}
+
+const difference = (a, b) => a.filter((bit, i) => bit !== b[i]).length;
 
 const imageDir = path.join(__dirname, '../scam-images');
-const blocked = new Set(fs.readdirSync(imageDir)
+const blocked = Promise.all(fs.readdirSync(imageDir)
   .filter(f => /\.(png|jpe?g|webp|gif)$/i.test(f))
-  .map(f => sha(fs.readFileSync(path.join(imageDir, f)))));
+  .map(f => fingerprint(path.join(imageDir, f)).catch(() => null)))
+  .then(list => list.filter(Boolean));
 
 const recent = new Map(); // ผู้ใช้ -> ข้อความที่มีรูป/ลิงก์ล่าสุด
 const handling = new Set();
 
 async function hasScamImage(message) {
-  if (!blocked.size) return false;
+  const known = await blocked;
+  if (!known.length) return false;
   for (const file of message.attachments.values()) {
     if (!file.contentType?.startsWith('image/') || file.size > 10_000_000) continue;
-    const res = await fetch(file.url);
-    if (res.ok && blocked.has(sha(Buffer.from(await res.arrayBuffer())))) return true;
+    try {
+      const res = await fetch(file.url);
+      if (!res.ok) continue;
+      const hash = await fingerprint(Buffer.from(await res.arrayBuffer()));
+      if (known.some(k => difference(k, hash) <= config.imageTolerance)) return true;
+    } catch {
+      // ไฟล์เสียหรืออ่านไม่ได้ ให้ข้าม
+    }
   }
   return false;
 }
@@ -57,8 +76,8 @@ async function execute(message) {
 
   const hasMedia = message.attachments.size > 0 || /https?:\/\//i.test(message.content);
   let reason;
-  if (hasMedia && /@(everyone|here)/.test(message.content)) reason = 'แท็กทุกคนพร้อมรูป/ลิงก์';
-  else if (hasMedia && isSpreading(message)) reason = 'ส่งรูป/ลิงก์หลายห้องติดกัน';
+  if (config.behaviorRules && hasMedia && /@(everyone|here)/.test(message.content)) reason = 'แท็กทุกคนพร้อมรูป/ลิงก์';
+  else if (config.behaviorRules && hasMedia && isSpreading(message)) reason = 'ส่งรูป/ลิงก์หลายห้องติดกัน';
   else if (await hasScamImage(message)) reason = 'ตรงกับรูปสแกมที่บันทึกไว้';
   if (!reason) return;
 
