@@ -1,14 +1,15 @@
 // ปรับหน้าตาได้ที่ไฟล์นี้
 // style: Primary (น้ำเงิน), Secondary (เทา), Success (เขียว), Danger (แดง)
 module.exports = {
-  title: '✨ เลือกรับยศของคุณ ✨',
-  color: 0x9b59b6,
-  footer: 'กดอีกครั้งเพื่อถอดยศ',
+  title: '╭・✦ เลือกรับยศ ✦・╮',
+  color: 0x2b2d31, // สีแถบข้างกรอบ
+  footer: 'กดปุ่มเพื่อรับยศ • กดซ้ำเพื่อถอดยศ',
+  banner: '', // ใส่ลิงก์รูปหรือ GIF (https://...) เพื่อแสดงแบนเนอร์
   buttons: [
-    { emoji: '🎮', style: 'Primary' },
-    { emoji: '🎵', style: 'Success' },
-    { emoji: '🎨', style: 'Danger' },
+    { emoji: '🎮', style: 'Secondary' },
+    { emoji: '🎵', style: 'Secondary' },
+    { emoji: '🎨', style: 'Secondary' },
     { emoji: '📚', style: 'Secondary' },
-    { emoji: '🌟', style: 'Primary' },
+    { emoji: '🌟', style: 'Secondary' },
   ],
 };
