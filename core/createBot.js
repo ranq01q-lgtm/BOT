@@ -1,6 +1,6 @@
 const { Client, Events, MessageFlags } = require('discord.js');
 
-module.exports = function createBot({ name, tokenEnv, intents, commands = [], buttons = [] }) {
+module.exports = function createBot({ name, tokenEnv, intents, commands = [], buttons = [], events = [] }) {
   const token = process.env[tokenEnv];
   if (!token) return console.warn(`[${name}] ข้าม: ไม่พบ ${tokenEnv}`);
 
@@ -13,6 +13,11 @@ module.exports = function createBot({ name, tokenEnv, intents, commands = [], bu
     for (const guild of c.guilds.cache.values()) await register(guild);
   });
   client.on(Events.GuildCreate, register);
+
+  for (const event of events) {
+    client.on(event.name, (...args) =>
+      Promise.resolve(event.execute(...args)).catch(err => console.error(`[${name}]`, err)));
+  }
 
   client.on(Events.InteractionCreate, async interaction => {
     if (!interaction.inCachedGuild()) return;

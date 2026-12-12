@@ -11,7 +11,7 @@ const data = new SlashCommandBuilder()
   .addStringOption(o => o.setName('message').setDescription('ข้อความเหนือปุ่ม').setRequired(true))
   .addRoleOption(o => o.setName('role1').setDescription('ยศที่ 1').setRequired(true));
 for (let i = 2; i <= 5; i++) {
-  data.addRoleOption(o => o.setName(`role${i}`).setDescription(`ยศที่ ${i}`));
+  command.addRoleOption(o => o.setName(`role${i}`).setDescription(`ยศที่ ${i}`));
 }
 
 // ยศที่มีสิทธิ์เหล่านี้ ห้ามแจกผ่านปุ่ม
