@@ -11,7 +11,7 @@ const data = new SlashCommandBuilder()
   .addStringOption(o => o.setName('message').setDescription('ข้อความเหนือปุ่ม').setRequired(true))
   .addRoleOption(o => o.setName('role1').setDescription('ยศที่ 1').setRequired(true));
 for (let i = 2; i <= 5; i++) {
-  data.addRoleOption(o => o.setName(`role${i}`).setDescription(`ยศที่ ${i}`));
+  command.addRoleOption(o => o.setName(`role${i}`).setDescription(`ยศที่ ${i}`));
 }
 
 // ยศที่มีสิทธิ์เหล่านี้ ห้ามแจกผ่านปุ่ม
@@ -44,15 +44,19 @@ async function execute(interaction) {
   const row = new ActionRowBuilder().addComponents(
     roles.map((r, i) => new ButtonBuilder()
       .setCustomId(`role:${r.id}`)
-      .setLabel(r.name.slice(0, 80))
+      .setLabel(`รับยศ ${r.name}`.slice(0, 80))
       .setEmoji(config.buttons[i].emoji)
       .setStyle(ButtonStyle[config.buttons[i].style])));
 
+  const list = roles.map((r, i) => `> ${config.buttons[i].emoji} ┃ <@&${r.id}>`).join('\n');
+
   const embed = new EmbedBuilder()
     .setTitle(config.title)
-    .setDescription(interaction.options.getString('message'))
+    .setDescription(`${interaction.options.getString('message')}\n\n${list}`)
     .setColor(config.color)
+    .setThumbnail(guild.iconURL())
     .setFooter({ text: config.footer });
+  if (config.banner) embed.setImage(config.banner);
 
   await interaction.channel.send({ embeds: [embed], components: [row] });
   await interaction.reply({ content: 'สร้างปุ่มเรียบร้อย', flags: MessageFlags.Ephemeral });
